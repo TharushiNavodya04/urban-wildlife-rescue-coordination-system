@@ -23,7 +23,7 @@ public abstract class Person {
     public abstract String getRole();
 
     public String getContactDetails() {
-        String mail = email.isEmpty() ? "no email" : email;
+        String mail = email.isEmpty() ? "Email is not entered" : email;
         return name + " (" + contactNumber + ", " + mail + ")";
     }
 
