@@ -1,8 +1,5 @@
 package rescue;
 
-// Custom CHECKED exception (it extends Exception): any method that can throw it must either
-// catch it or declare "throws RescueException" - the same idea as OutOfStockException in the tutorial.
-// It carries an error type code so the user interface and the logs can tell the problems apart.
 public class RescueException extends Exception {
     private static final long serialVersionUID = 1L;
 
