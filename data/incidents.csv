@@ -1,0 +1,14 @@
+incidentId,animalType,species,condition,numberOfAnimals,immediateDanger,location,environmentalRisk,requiredEquipment,reporterName,reporterContact,reporterEmail,reportedAt,priorityScore,priorityLevel,status,assignedTeamId
+INC-0001,BIRD,Crow,INJURED,1,true,Near Homagama,2,animal carrier,Tharushi Silva,0112455685,,2026-12-15T08:36:48,70,HIGH,COMPLETED,T001
+INC-0002,MAMMAL,Deer,TRAPPED,3,true,Yala,5,rescue net;medicine,Ann Marie,0772136789,,2026-12-15T08:36:48,81,CRITICAL,IN_PROGRESS,T002
+INC-0003,MAMMAL,Cat,DISPLACED,1,false,Near Havelock,3,animal carrier,Vinduni Kuruppu,0745698236,,2026-12-15T08:36:48,24,LOW,ASSIGNED,T003
+INC-0004,BIRD,Peacock,DISPLACED,1,false,Near Kalaniya Temple,2,,Sahan Yapa,0725645984,,2026-12-15T08:36:48,20,LOW,ASSIGNED,T001
+INC-0005,REPTILE,Python,DISPLACED,1,false,Kottawa Road,2,snake hook,Amali Perera,0771234501,,2026-12-15T08:36:48,20,LOW,IN_PROGRESS,T004
+INC-0006,MAMMAL,Monkey,TRAPPED,2,true,Borella Flyover,4,animal carrier,Kamal Fernando,0771234502,,2026-12-15T08:36:48,75,HIGH,REPORTED,
+INC-0007,BIRD,Owl,INJURED,1,true,Nugegoda Junction,3,ladder,Nadeesha Jayawardena,0771234503,,2026-12-15T08:36:48,74,HIGH,REPORTED,
+INC-0008,BIRD,Crow chick,ABANDONED,3,false,Maharagama Park,1,,Rashmi Weerasinghe,0771234504,,2026-12-15T08:36:48,25,LOW,REPORTED,
+INC-0009,MAMMAL,Deer,INJURED,1,true,Highway Median,5,rescue net,Prasad Liyanage,0771234505,,2026-12-15T08:36:48,82,CRITICAL,ASSIGNED,T002
+INC-0010,REPTILE,Cobra,INJURED,1,true,Piliyandala Market,4,snake hook,Dinesh Kumar,0771234506,,2026-12-15T08:36:48,78,HIGH,PENDING_ASSIGNMENT,
+INC-0011,MAMMAL,Dog,ABANDONED,1,false,Near Dehiwala,2,,Harini De Silva,0771234507,,2026-12-15T08:36:48,25,LOW,REPORTED,
+INC-0012,BIRD,Eagle,INJURED,1,true,Kelaniya Bridge,4,ladder;climbing harness,Suresh Mendis,0771234508,,2026-12-15T08:36:48,78,HIGH,PENDING_ASSIGNMENT,
+INC-0013,BIRD,peacock,DISPLACED,2,false,near maharagama bus stop,3,animal carrier,Sasha,0112365698,,2026-12-15T14:56:11,26,LOW,IN_PROGRESS,T001

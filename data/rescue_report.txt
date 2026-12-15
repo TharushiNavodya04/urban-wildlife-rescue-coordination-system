@@ -1,0 +1,21 @@
+URBAN WILDLIFE RESCUE - INCIDENT REPORT
+Generated: 2026-12-15 15:30
+Total incidents: 13 (completed: 1, pending: 12)
+Incidents by priority: CRITICAL: 2 HIGH: 5 MEDIUM: 0 LOW: 6
+
+COMPLETED INCIDENTS
+  INC-0001  | HIGH     | BIRD    INJURED   | COMPLETED          | Near Homagama | team: T001
+
+PENDING INCIDENTS (most urgent first)
+  INC-0002  | CRITICAL | MAMMAL  TRAPPED   | IN_PROGRESS        | Yala | team: T002
+  INC-0009  | CRITICAL | MAMMAL  INJURED   | ASSIGNED           | Highway Median | team: T002
+  INC-0010  | HIGH     | REPTILE INJURED   | PENDING_ASSIGNMENT | Piliyandala Market | team: -
+  INC-0012  | HIGH     | BIRD    INJURED   | PENDING_ASSIGNMENT | Kelaniya Bridge | team: -
+  INC-0006  | HIGH     | MAMMAL  TRAPPED   | REPORTED           | Borella Flyover | team: -
+  INC-0007  | HIGH     | BIRD    INJURED   | REPORTED           | Nugegoda Junction | team: -
+  INC-0011  | LOW      | MAMMAL  ABANDONED | REPORTED           | Near Dehiwala | team: -
+  INC-0004  | LOW      | BIRD    DISPLACED | ASSIGNED           | Near Kalaniya Temple | team: T001
+  INC-0003  | LOW      | MAMMAL  DISPLACED | ASSIGNED           | Near Havelock | team: T003
+  INC-0005  | LOW      | REPTILE DISPLACED | IN_PROGRESS        | Kottawa Road | team: T004
+  INC-0008  | LOW      | BIRD    ABANDONED | REPORTED           | Maharagama Park | team: -
+  INC-0013  | LOW      | BIRD    DISPLACED | IN_PROGRESS        | near maharagama bus stop | team: T001

@@ -1,0 +1,5 @@
+teamId,members,animalCategories,rescueSkills,equipment,status,maxSimultaneousIncidents,activeIncidents
+T001,T001-M1:Nimal Perera;T001-M2:Kasun Silva;T001-M3:Ishara Fernando,BIRD,bird handling;first aid,ladder;animal carrier,ASSIGNED,3,2
+T002,T002-M1:Dilan Jayasuriya;T002-M2:Mark Silva;T002-M3:Sanduni Perera;T002-M4:Ruwan Bandara,BIRD;MAMMAL,bird handling;mammal handling;first aid;trapped rescue,ladder;animal carrier;rescue net;medicine,ASSIGNED,3,2
+T003,T003-M1:Ben Alwis;T003-M2:Lucia Fonseka;T003-M3:Sam Wijesinghe,MAMMAL,mammal handling;first aid;trapped rescue,animal carrier;rescue net;medicine,ASSIGNED,2,1
+T004,T004-M1:Chamara Gunawardena;T004-M2:Tharindu Rajapaksa,REPTILE,reptile handling,animal carrier;snake hook,ASSIGNED,2,1

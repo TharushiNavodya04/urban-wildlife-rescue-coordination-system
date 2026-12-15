@@ -1,0 +1,22 @@
+Dec 15, 2026 2:54:35 PM rescue.FileManager loadTeams
+INFO: Loaded 4 team(s) from data/teams.csv
+Dec 15, 2026 2:54:35 PM rescue.FileManager loadIncidents
+INFO: Loaded 12 incident(s) from data/incidents.csv
+Dec 15, 2026 2:56:11 PM rescue.FileManager saveIncident
+INFO: Saved incident INC-0013
+Dec 15, 2026 2:56:11 PM rescue.IncidentManager reportIncident
+INFO: Reported incident INC-0013 priority LOW
+Dec 15, 2026 3:04:49 PM rescue.FileManager saveIncident
+INFO: Saved incident INC-0013
+Dec 15, 2026 3:04:50 PM rescue.FileManager saveTeams
+INFO: Saved 4 team(s)
+Dec 15, 2026 3:04:50 PM rescue.IncidentManager assignTeam
+INFO: Assigned team T001 to INC-0013
+Dec 15, 2026 3:27:31 PM rescue.FileManager saveIncident
+INFO: Saved incident INC-0013
+Dec 15, 2026 3:27:32 PM rescue.IncidentManager updateStatus
+INFO: Incident INC-0013 status ASSIGNED -> IN_PROGRESS
+Dec 15, 2026 3:30:58 PM rescue.FileManager saveReport
+INFO: Saved report to data/rescue_report.txt
+Dec 15, 2026 3:30:58 PM rescue.IncidentManager saveReport
+INFO: Rescue report saved
