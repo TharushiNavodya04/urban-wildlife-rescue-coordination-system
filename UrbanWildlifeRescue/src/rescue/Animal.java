@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Composition: an Animal is part of exactly one RescueIncident and has no meaning without it.
-// The constructor is package-private, so only classes in the rescue package
-// (in practice RescueIncident) can create one - the same idea as OrderItem in the tutorial.
+
 public class Animal {
     private final AnimalType animalType;
     private final String species;
@@ -23,11 +22,10 @@ public class Animal {
         this.condition = condition;
     }
 
-    // The rescue skills a team needs for this animal, worked out from its type and condition.
-    // TeamMatcher compares this list with RescueTeam.hasSkills(...).
+
     public List<String> getRequiredSkills() {
         List<String> skills = new ArrayList<>();
-        skills.add(animalType.name().toLowerCase() + " handling");     // e.g. "bird handling"
+        skills.add(animalType.name().toLowerCase() + " handling");
         if (condition == AnimalCondition.INJURED) {
             skills.add("first aid");
         } else if (condition == AnimalCondition.TRAPPED) {

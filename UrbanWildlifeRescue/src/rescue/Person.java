@@ -1,15 +1,11 @@
 package rescue;
 
 // Abstraction + generalization: Person holds what every person in the system has in common.
-// It is abstract because nobody is "just a person": every person is a Reporter,
-// a RescueCoordinator or a TeamMember.
 public abstract class Person {
-    // Encapsulation: private, so subclasses must use the getters below
     private final String name;
     private final String contactNumber;
     private final String email;
 
-    // protected: only the subclasses call this constructor (through super(...))
     protected Person(String name, String contactNumber, String email) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Name must not be empty");   // unchecked: programming mistake

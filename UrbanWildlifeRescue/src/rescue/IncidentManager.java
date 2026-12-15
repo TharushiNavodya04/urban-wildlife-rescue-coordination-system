@@ -57,9 +57,7 @@ public class IncidentManager {
         }
     }
 
-    // ------------------------------------------------------------------ Report Incident
 
-    // Every incident gets a unique ID such as INC-0007. The counter is atomic, so two threads never get the same number.
     public String generateUniqueIncidentId() {
         String id;
         do {
@@ -68,9 +66,6 @@ public class IncidentManager {
         return id;
     }
 
-    // Keys of the details map: animalType, species, condition, location, environmentalRisk, numberOfAnimals,
-    // immediateDanger (yes/no), specialRequirements (separated by ;), reporterName, reporterContact,
-    // reporterEmail, reporterType, and optionally incidentId.
     public RescueIncident reportIncident(Map<String, String> details) throws RescueException {
         AnimalType type = parseAnimalType(details.get("animalType"));
         AnimalCondition condition = parseCondition(details.get("condition"));
@@ -98,7 +93,7 @@ public class IncidentManager {
             throw new RescueException("Incident ID " + id.trim() + " already exists.", RescueException.DUPLICATE_ID);
         }
 
-        Reporter reporter = new Reporter(name, contact, details.get("reporterEmail"), details.get("reporterType"));
+        Reporter reporter = new Reporter(name, contact, details.get("reporterEmail"));
         RescueIncident incident = new RescueIncident(id, type, details.get("species"), condition,
                 details.get("location"), risk, count, danger, equipment, reporter);
         incident.validateDetails();                                  // throws a specific RescueException if invalid
@@ -107,7 +102,12 @@ public class IncidentManager {
             throw new RescueException("Incident ID " + incident.getIncidentId() + " already exists.",
                     RescueException.DUPLICATE_ID);
         }
-        storage.saveIncident(incident);
+        try {
+            storage.saveIncident(incident);
+        } catch (RescueException e) {
+            incidents.remove(incident.getIncidentId());
+            throw e;
+        }
         LOG.info("Reported incident " + incident.getIncidentId() + " priority " + incident.getPriorityLevel());
         return incident;
     }
@@ -144,8 +144,6 @@ public class IncidentManager {
         throw new RescueException("Immediate danger must be Yes or No.", RescueException.INVALID_INPUT);
     }
 
-    // ------------------------------------------------------------------ View Incident
-
     public RescueIncident viewIncident(String id) throws RescueException {
         RescueIncident incident = (id == null) ? null : incidents.get(id.trim().toUpperCase());
         if (incident == null) {
@@ -154,7 +152,6 @@ public class IncidentManager {
         return incident;
     }
 
-    // All incidents, most urgent first (CRITICAL before LOW), oldest first within the same priority
     public List<RescueIncident> getAllIncidents() {
         List<RescueIncident> list = new ArrayList<>(incidents.values());
         list.sort(Comparator.comparingInt((RescueIncident i) -> i.getPriorityLevel().ordinal())
@@ -170,9 +167,28 @@ public class IncidentManager {
         return new ArrayList<>(warnings);
     }
 
-    // ------------------------------------------------------------------ Assess Incident Priority
+    public RescueTeam findTeam(String teamId) throws RescueException {
+        if (teamId != null) {
+            for (RescueTeam team : teams) {
+                if (team.getTeamId().equalsIgnoreCase(teamId.trim())) {
+                    return team;
+                }
+            }
+        }
+        throw new RescueException("No rescue team found with ID '" + teamId + "'.", RescueException.INVALID_TEAM);
+    }
 
-    // Calculates and stores the priority. If the incident is already registered it is saved again.
+    public List<RescueIncident> getIncidentsForTeam(String teamId) {
+        List<RescueIncident> mine = new ArrayList<>();
+        for (RescueIncident incident : getAllIncidents()) {
+            RescueTeam team = incident.getAssignedTeam();
+            if (team != null && team.getTeamId().equalsIgnoreCase(teamId)) {
+                mine.add(incident);
+            }
+        }
+        return mine;
+    }
+
     public void assessPriority(RescueIncident incident) throws RescueException {
         int score = evaluator.calculateScore(incident);
         PriorityLevel level = evaluator.classify(score);
@@ -182,7 +198,6 @@ public class IncidentManager {
         }
     }
 
-    // ------------------------------------------------------------------ Register Rescue Team
 
     public void registerTeam(RescueTeam team) throws RescueException {
         if (team == null) {
@@ -201,9 +216,10 @@ public class IncidentManager {
         LOG.info("Registered team " + team.getTeamId());
     }
 
-    // ------------------------------------------------------------------ Search Available Teams
+    public List<RescueTeam> previewSuitableTeams(RescueIncident incident) {
+        return matcher.findSuitableTeams(incident, new ArrayList<>(teams));
+    }
 
-    // Returns the suitable teams, best first. If there is none, a REPORTED incident becomes PENDING_ASSIGNMENT.
     public List<RescueTeam> searchAvailableTeams(RescueIncident incident) throws RescueException {
         if (!incident.isPending()) {
             throw new RescueException("Incident " + incident.getIncidentId() + " is already " + incident.getStatus()
@@ -224,8 +240,6 @@ public class IncidentManager {
         return suitable;
     }
 
-    // ------------------------------------------------------------------ Assign Rescue Team
-
     public synchronized void assignTeam(RescueIncident incident, RescueTeam team) throws RescueException {
         if (!incident.isPending()) {
             throw new RescueException("Incident " + incident.getIncidentId() + " is already " + incident.getStatus() + ".",
@@ -242,20 +256,23 @@ public class IncidentManager {
             throw new RescueException("Team " + team.getTeamId() + " does not have the required equipment: "
                     + incident.getRequiredEquipment(), RescueException.MISSING_EQUIPMENT);
         }
-        team.takeIncident();                                         // adds to the workload
+        IncidentStatus oldStatus = incident.getStatus();
+        team.takeIncident();
         incident.assignTeam(team);
         incident.updateStatus(IncidentStatus.ASSIGNED);
-        storage.saveIncident(incident);
-        storage.saveTeams(new ArrayList<>(teams));
+        try {
+            storage.saveIncident(incident);
+            storage.saveTeams(new ArrayList<>(teams));
+        } catch (RescueException e) {
+            team.releaseIncident();
+            incident.assignTeam(null);
+            incident.updateStatus(oldStatus);
+            throw e;
+        }
         LOG.info("Assigned team " + team.getTeamId() + " to " + incident.getIncidentId());
     }
 
-    // ------------------------------------------------------------------ Update Incident Status
 
-    // Allowed changes (everything else is INVALID_STATUS_CHANGE):
-    //   ASSIGNED    -> IN_PROGRESS or COMPLETED
-    //   IN_PROGRESS -> COMPLETED
-    // ASSIGNED is set only by assignTeam(). COMPLETED releases the team's workload.
     public synchronized void updateStatus(String id, IncidentStatus newStatus) throws RescueException {
         RescueIncident incident = viewIncident(id);
         IncidentStatus current = incident.getStatus();
@@ -267,23 +284,28 @@ public class IncidentManager {
                     RescueException.INVALID_STATUS_CHANGE);
         }
         incident.updateStatus(newStatus);
-        if (newStatus == IncidentStatus.COMPLETED && incident.getAssignedTeam() != null) {
-            incident.getAssignedTeam().releaseIncident();
-            storage.saveTeams(new ArrayList<>(teams));
+        RescueTeam released = null;
+        try {
+            if (newStatus == IncidentStatus.COMPLETED && incident.getAssignedTeam() != null) {
+                released = incident.getAssignedTeam();
+                released.releaseIncident();
+                storage.saveTeams(new ArrayList<>(teams));
+            }
+            storage.saveIncident(incident);
+        } catch (RescueException e) {                                // saving failed: keep the old status
+            incident.updateStatus(current);
+            if (released != null) {
+                try { released.takeIncident(); } catch (RescueException ignored) { }
+            }
+            throw e;
         }
-        storage.saveIncident(incident);
         LOG.info("Incident " + incident.getIncidentId() + " status " + current + " -> " + newStatus);
     }
 
-    // The statuses a user may choose in Update Incident Status
     public static List<IncidentStatus> selectableStatuses() {
         return List.of(IncidentStatus.IN_PROGRESS, IncidentStatus.COMPLETED);
     }
 
-    // ------------------------------------------------------------------ Generate / Save Rescue Report
-
-    // Builds the report text (completed incidents, then pending ones). It is NOT saved here:
-    // saving is the separate, optional use case Save Generated Report -> saveReport().
     public String generateReport() throws RescueException {
         List<RescueIncident> completed = new ArrayList<>();
         List<RescueIncident> pending = new ArrayList<>();
@@ -301,7 +323,19 @@ public class IncidentManager {
         sb.append("URBAN WILDLIFE RESCUE - INCIDENT REPORT\n");
         sb.append("Generated: ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))).append("\n");
         sb.append("Total incidents: ").append(completed.size() + pending.size())
-                .append(" (completed: ").append(completed.size()).append(", pending: ").append(pending.size()).append(")\n\n");
+                .append(" (completed: ").append(completed.size()).append(", pending: ").append(pending.size()).append(")\n");
+        sb.append("Incidents by priority:");
+        for (PriorityLevel level : PriorityLevel.values()) {
+            int count = 0;
+            for (RescueIncident incident : completed) {
+                if (incident.getPriorityLevel() == level) count++;
+            }
+            for (RescueIncident incident : pending) {
+                if (incident.getPriorityLevel() == level) count++;
+            }
+            sb.append(" ").append(level).append(": ").append(count);
+        }
+        sb.append("\n\n");
         sb.append("COMPLETED INCIDENTS\n");
         appendSection(sb, completed);
         sb.append("\nPENDING INCIDENTS (most urgent first)\n");
@@ -310,6 +344,9 @@ public class IncidentManager {
     }
 
     public void saveReport(String reportText) throws RescueException {
+        if (reportText == null || reportText.trim().isEmpty()) {
+            throw new RescueException("There is no report to save.", RescueException.INVALID_INPUT);
+        }
         storage.saveReport(reportText);
         LOG.info("Rescue report saved");
     }

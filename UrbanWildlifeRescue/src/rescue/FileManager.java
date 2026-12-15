@@ -17,8 +17,6 @@ import java.util.Map;
 import java.util.logging.Logger;
 
 // Realization: FileManager implements IDataStorage using CSV text files.
-// A missing file is treated as "no data yet". A bad line is skipped and reported as a warning,
-// so the rest of the file still loads (the same idea as StoreFileHandler in the tutorial).
 // Every method is synchronized, so two threads never write the same file at the same time.
 public class FileManager implements IDataStorage {
     private static final Logger LOG = Logger.getLogger(FileManager.class.getName());
@@ -26,11 +24,18 @@ public class FileManager implements IDataStorage {
     private static final List<String> INCIDENT_HEADER = Arrays.asList(
             "incidentId", "animalType", "species", "condition", "numberOfAnimals", "immediateDanger",
             "location", "environmentalRisk", "requiredEquipment", "reporterName", "reporterContact",
-            "reporterEmail", "reporterType", "reportedAt", "priorityScore", "priorityLevel", "status",
+            "reporterEmail", "reportedAt", "priorityScore", "priorityLevel", "status",
             "assignedTeamId");
+    private static final List<String> LEGACY_INCIDENT_HEADER = legacyIncidentHeader();
     private static final List<String> TEAM_HEADER = Arrays.asList(
             "teamId", "members", "animalCategories", "rescueSkills", "equipment", "status",
             "maxSimultaneousIncidents", "activeIncidents");
+
+    private static List<String> legacyIncidentHeader() {
+        List<String> header = new ArrayList<>(INCIDENT_HEADER);
+        header.add(12, "reporterType");
+        return header;
+    }
 
     private final String incidentsFile;
     private final String teamsFile;
@@ -82,6 +87,9 @@ public class FileManager implements IDataStorage {
         if (lines.isEmpty()) {
             return result;
         }
+        if (parseLine(lines.get(0)).equals(LEGACY_INCIDENT_HEADER)) {
+            lines = upgradeLegacyIncidents(Paths.get(incidentsFile), lines);
+        }
         checkHeader(lines.get(0), INCIDENT_HEADER, incidentsFile);
         for (int i = 1; i < lines.size(); i++) {
             if (lines.get(i).trim().isEmpty()) {
@@ -97,9 +105,26 @@ public class FileManager implements IDataStorage {
         return result;
     }
 
-    // ------------------------------------------------------------------ saving
+    private List<String> upgradeLegacyIncidents(Path path, List<String> lines) throws RescueException {
+        List<String> upgraded = new ArrayList<>();
+        upgraded.add(join(INCIDENT_HEADER));
+        for (int i = 1; i < lines.size(); i++) {
+            if (lines.get(i).trim().isEmpty()) {
+                continue;
+            }
+            List<String> fields = parseLine(lines.get(i));
+            if (fields.size() == LEGACY_INCIDENT_HEADER.size()) {
+                fields.remove(12);
+                upgraded.add(join(fields));
+            } else {
+                upgraded.add(lines.get(i));
+            }
+        }
+        writeLines(path, upgraded);
+        LOG.info("Converted " + incidentsFile + " to the current format");
+        return upgraded;
+    }
 
-    // Inserts the incident, or replaces the saved row that has the same incident ID
     @Override
     public synchronized void saveIncident(RescueIncident incident) throws RescueException {
         Path path = Paths.get(incidentsFile);
@@ -157,7 +182,6 @@ public class FileManager implements IDataStorage {
         return new ArrayList<>(warnings);
     }
 
-    // ------------------------------------------------------------------ turning one CSV row into an object
 
     private RescueTeam parseTeam(List<String> f) throws RescueException {
         requireColumns(f, TEAM_HEADER.size());
@@ -183,15 +207,15 @@ public class FileManager implements IDataStorage {
 
     private RescueIncident parseIncident(List<String> f) throws RescueException {
         requireColumns(f, INCIDENT_HEADER.size());
-        Reporter reporter = new Reporter(f.get(9), f.get(10), f.get(11), f.get(12));
+        Reporter reporter = new Reporter(f.get(9), f.get(10), f.get(11));
         RescueIncident incident = new RescueIncident(f.get(0), AnimalType.fromString(f.get(1)), f.get(2),
                 AnimalCondition.fromString(f.get(3)), f.get(6), Integer.parseInt(f.get(7).trim()),
                 Integer.parseInt(f.get(4).trim()), parseBoolean(f.get(5)), splitList(f.get(8)), reporter,
-                LocalDateTime.parse(f.get(13).trim()), Integer.parseInt(f.get(14).trim()),
-                PriorityLevel.valueOf(f.get(15).trim().toUpperCase()),
-                IncidentStatus.valueOf(f.get(16).trim().toUpperCase()));
+                LocalDateTime.parse(f.get(12).trim()), Integer.parseInt(f.get(13).trim()),
+                PriorityLevel.valueOf(f.get(14).trim().toUpperCase()),
+                IncidentStatus.valueOf(f.get(15).trim().toUpperCase()));
         incident.validateDetails();
-        String teamId = f.get(17).trim();
+        String teamId = f.get(16).trim();
         if (!teamId.isEmpty()) {
             RescueTeam team = teamCache.get(teamId);
             if (team == null) {
@@ -209,7 +233,7 @@ public class FileManager implements IDataStorage {
                 i.getAnimal().getCondition().name(), String.valueOf(i.getNumberOfAnimals()),
                 String.valueOf(i.isImmediateDanger()), i.getLocation(), String.valueOf(i.getEnvironmentalRisk()),
                 String.join(";", i.getRequiredEquipment()), r.getName(), r.getContactNumber(), r.getEmail(),
-                r.getReporterType(), i.getReportedAt().toString(), String.valueOf(i.getPriorityScore()),
+                i.getReportedAt().toString(), String.valueOf(i.getPriorityScore()),
                 i.getPriorityLevel().name(), i.getStatus().name(), team == null ? "" : team.getTeamId()));
     }
 
@@ -250,9 +274,6 @@ public class FileManager implements IDataStorage {
         LOG.warning(message);
     }
 
-    // ------------------------------------------------------------------ CSV and file helpers
-
-    // Splits one CSV line; a "quoted, field" may contain commas, and "" inside quotes is one quote
     static List<String> parseLine(String line) {
         List<String> fields = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -281,7 +302,6 @@ public class FileManager implements IDataStorage {
         return fields;
     }
 
-    // Joins fields into one CSV line, adding quotes where a field contains a comma or a quote
     static String join(List<String> fields) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < fields.size(); i++) {
@@ -306,7 +326,6 @@ public class FileManager implements IDataStorage {
         }
     }
 
-    // Writes to a temporary file first and then replaces the real file, so a failure never leaves half a file
     private void writeLines(Path path, List<String> lines) throws RescueException {
         try {
             Path parent = path.toAbsolutePath().getParent();

@@ -6,28 +6,25 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-// A reported wildlife incident.
 // Composition: the Animal is created INSIDE the incident and has no meaning without it.
 // Association: Reporter (who reported it) and RescueTeam (0..1, set when a team is assigned).
-// Mutable fields are changed only through synchronized methods, so several threads can use one incident safely.
 public class RescueIncident {
     private final String incidentId;
-    private final Animal animal;                       // composition
-    private final Reporter reporter;                   // association
+    private final Animal animal;
+    private final Reporter reporter;
     private final String location;
-    private final int environmentalRisk;               // 1 (low) to 5 (high)
+    private final int environmentalRisk;
     private final int numberOfAnimals;
     private final boolean immediateDanger;
-    private final List<String> requiredSkills;         // worked out from the animal type and condition
-    private final List<String> requiredEquipment;      // the "special requirements" entered by the reporter
+    private final List<String> requiredSkills;
+    private final List<String> requiredEquipment;
     private final LocalDateTime reportedAt;
     private int priorityScore;
     private PriorityLevel priorityLevel;
     private IncidentStatus status;
-    private RescueTeam assignedTeam;                   // association 0..1
+    private RescueTeam assignedTeam;
 
-    // Creates a new incident: status REPORTED, priority not yet assessed.
-    // The constructor only stores the data. IncidentManager calls validateDetails() before it registers the incident.
+
     public RescueIncident(String incidentId, AnimalType animalType, String species, AnimalCondition condition,
                           String location, int environmentalRisk, int numberOfAnimals, boolean immediateDanger,
                           List<String> requiredEquipment, Reporter reporter) {
@@ -36,7 +33,6 @@ public class RescueIncident {
                 0, PriorityLevel.LOW, IncidentStatus.REPORTED);
     }
 
-    // Full constructor, used by FileManager when an incident is loaded from a file (package-private)
     RescueIncident(String incidentId, AnimalType animalType, String species, AnimalCondition condition,
                    String location, int environmentalRisk, int numberOfAnimals, boolean immediateDanger,
                    List<String> requiredEquipment, Reporter reporter, LocalDateTime reportedAt,
@@ -62,7 +58,6 @@ public class RescueIncident {
         this.status = status;
     }
 
-    // The skills a team needs: one handling skill for the animal type, plus first aid or trapped rescue
     private static List<String> buildRequiredSkills(AnimalType type, AnimalCondition condition) {
         List<String> skills = new ArrayList<>();
         skills.add(type.name().toLowerCase() + " handling");           // e.g. "bird handling"
@@ -74,8 +69,6 @@ public class RescueIncident {
         return skills;
     }
 
-    // Checks the incident details. Returns true when they are valid; otherwise it throws a RescueException
-    // that says exactly what is wrong (MISSING_LOCATION, INVALID_INPUT) - a plain true/false could not do that.
     public boolean validateDetails() throws RescueException {
         if (location.isEmpty()) {
             throw new RescueException("The incident location is missing.", RescueException.MISSING_LOCATION);
@@ -123,14 +116,12 @@ public class RescueIncident {
     public synchronized IncidentStatus getStatus() { return status; }
     public synchronized RescueTeam getAssignedTeam() { return assignedTeam; }
 
-    // One-line summary used in lists
     @Override
     public synchronized String toString() {
         return String.format("%-9s | %-8s | %-7s %-9s | %-18s | %s",
                 incidentId, priorityLevel, animal.getAnimalType(), animal.getCondition(), status, location);
     }
 
-    // Multi-line description used by "View Incident"
     public synchronized String toDetailedString() {
         return "Incident ID         : " + incidentId + "\n"
                 + "Reported at         : " + reportedAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + "\n"

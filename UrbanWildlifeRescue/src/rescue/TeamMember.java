@@ -5,7 +5,6 @@ import java.util.List;
 
 // Generalization: a TeamMember is a kind of Person.
 // Composition: a TeamMember belongs to exactly one RescueTeam. The constructor is
-// package-private, so only classes in the rescue package (in practice RescueTeam) create one.
 public class TeamMember extends Person {
     private final String memberId;
     private final List<String> skills;
@@ -21,10 +20,8 @@ public class TeamMember extends Person {
 
     public String getMemberId() { return memberId; }
 
-    // Returns a copy, so no other class can change this member's skill list directly
     public List<String> getSkills() { return new ArrayList<>(skills); }
 
-    // Polymorphism: overrides the abstract method of Person
     @Override
     public String getRole() {
         return "Rescue team member";

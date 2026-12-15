@@ -1,7 +1,6 @@
 package rescue;
 
 // Aggregation: a piece of rescue equipment that a RescueTeam owns.
-// It is created outside the team and passed in with RescueTeam.addEquipment(...), so it can exist on its own.
 public class Equipment {
     private final String equipmentId;
     private final String name;
@@ -13,7 +12,6 @@ public class Equipment {
         this.inGoodCondition = inGoodCondition;
     }
 
-    // True if this item is usable and is what the requirement asks for (for example "ladder")
     public boolean matches(String requirement) {
         return inGoodCondition && requirement != null && name.equalsIgnoreCase(requirement.trim());
     }

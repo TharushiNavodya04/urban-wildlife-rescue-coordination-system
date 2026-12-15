@@ -4,10 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Realization: PriorityCalculator implements IPriorityEvaluator.
-// The priority score uses the four factors named in the scenario:
-//   animal condition + immediate danger + number of animals + location/environmental risk
 public class PriorityCalculator implements IPriorityEvaluator {
-    // The weights are kept in one place so the scoring rule is easy to read and to change
     private final Map<String, Integer> weights = new HashMap<>();
 
     public PriorityCalculator() {
@@ -38,7 +35,6 @@ public class PriorityCalculator implements IPriorityEvaluator {
         return score;
     }
 
-    // 80 or more = CRITICAL, 55 to 79 = HIGH, 30 to 54 = MEDIUM, below 30 = LOW
     @Override
     public PriorityLevel classify(int score) throws RescueException {
         if (score < 0) {

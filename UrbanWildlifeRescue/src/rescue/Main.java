@@ -15,21 +15,25 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
-// Console user interface. It contains no business rules: every rule lives in the other classes,
-// and every RescueException is caught here and shown to the user as a message.
+// Console user interface.
 public class Main {
     private static final Scanner INPUT = new Scanner(System.in);
     private static IncidentManager manager;
     private static RescueCoordinator coordinator;
 
     public static void main(String[] args) {
-        setupLogging();
-        FileManager files = new FileManager("data/incidents.csv", "data/teams.csv", "data/rescue_report.txt");
+        String dataDir = args.length > 0 ? args[0] : "data";
+        boolean dataFound = Files.exists(Paths.get(dataDir, "incidents.csv")) || Files.exists(Paths.get(dataDir, "teams.csv"));
+        setupLogging(dataDir);
+        FileManager files = new FileManager(dataDir + "/incidents.csv", dataDir + "/teams.csv", dataDir + "/rescue_report.txt");
         manager = new IncidentManager(new PriorityCalculator(), new TeamMatcher(), files);
         coordinator = new RescueCoordinator("Duty Coordinator", "0112345678", "coordinator@wildlife.org", "C001", manager);
 
         System.out.println("=== Urban Wildlife Rescue Coordination System ===");
-        System.out.println("Data folder: " + Paths.get("data").toAbsolutePath());
+        System.out.println("Data folder: " + Paths.get(dataDir).toAbsolutePath());
+        if (!dataFound) {
+            System.out.println("No data files were found in this folder. Put the data folder in the folder the program runs from, or pass its path as a program argument.");
+        }
         try {
             manager.loadData();
             System.out.println("Loaded " + manager.getAllIncidents().size() + " incident(s) and "
@@ -44,24 +48,17 @@ public class Main {
         try {
             boolean running = true;
             while (running) {
-                printMenu();
-                String choice = ask("Choose an option: ");
-                try {
-                    switch (choice) {
-                        case "1" -> reportIncident();
-                        case "2" -> viewIncident();
-                        case "3" -> assessPriority();
-                        case "4" -> registerTeam();
-                        case "5" -> searchTeams();
-                        case "6" -> assignTeam();
-                        case "7" -> updateStatus();
-                        case "8" -> generateReport();
-                        case "9" -> concurrencyDemo();
-                        case "0" -> running = false;
-                        default -> System.out.println("Please enter a number from the menu.");
-                    }
-                } catch (RescueException e) {
-                    System.out.println("ERROR [" + e.getErrorType() + "]: " + e.getMessage());
+                System.out.println("\n=========== MAIN MENU ===========");
+                System.out.println(" 1. Report an incident");
+                System.out.println(" 2. Rescue team login");
+                System.out.println(" 3. Rescue coordinator login");
+                System.out.println(" 0. Exit");
+                switch (ask("Choose an option: ")) {
+                    case "1" -> perform(Main::reportIncident);
+                    case "2" -> teamSession();
+                    case "3" -> coordinatorSession();
+                    case "0" -> running = false;
+                    default -> System.out.println("Please enter 1, 2, 3 or 0.");
                 }
             }
         } catch (NoSuchElementException e) {
@@ -69,22 +66,72 @@ public class Main {
         }
         System.out.println("Goodbye.");
     }
+    private interface MenuAction { void run() throws RescueException; }
 
-    private static void printMenu() {
-        System.out.println("\n----------------- MENU -----------------");
-        System.out.println(" 1. Report incident");
-        System.out.println(" 2. View incident(s)");
-        System.out.println(" 3. Assess incident priority");
-        System.out.println(" 4. Register rescue team");
-        System.out.println(" 5. Search available teams");
-        System.out.println(" 6. Assign rescue team");
-        System.out.println(" 7. Update incident status");
-        System.out.println(" 8. Generate rescue report");
-        System.out.println(" 9. Concurrency demo (process several reports at once)");
-        System.out.println(" 0. Exit");
+    private static void perform(MenuAction action) {
+        try {
+            action.run();
+        } catch (RescueException e) {
+            System.out.println("ERROR [" + e.getErrorType() + "]: " + e.getMessage());
+        }
     }
 
-    // ------------------------------------------------------------------ menu actions
+    // role sessions
+    private static void teamSession() {
+        RescueTeam team;
+        try {
+            team = manager.findTeam(askNonEmpty("\nEnter your team ID (for example T001): "));
+        } catch (RescueException e) {
+            System.out.println("ERROR [" + e.getErrorType() + "]: " + e.getMessage());
+            return;
+        }
+        System.out.println("Welcome, team " + team.getTeamId() + ".");
+        boolean back = false;
+        while (!back) {
+            System.out.println("\n------ RESCUE TEAM MENU (" + team.getTeamId() + ") ------");
+            System.out.println(" 1. View my incidents");
+            System.out.println(" 2. View all incidents");
+            System.out.println(" 3. Update status of my incident");
+            System.out.println(" 0. Back to main menu");
+            switch (ask("Choose an option: ")) {
+                case "1" -> perform(() -> viewTeamIncidents(team));
+                case "2" -> perform(Main::viewIncident);
+                case "3" -> perform(() -> updateTeamIncidentStatus(team));
+                case "0" -> back = true;
+                default -> System.out.println("Please enter a number from the menu.");
+            }
+        }
+    }
+
+    private static void coordinatorSession() {
+        boolean back = false;
+        while (!back) {
+            System.out.println("\n------ COORDINATOR MENU ------");
+            System.out.println(" 1. View incidents");
+            System.out.println(" 2. View assessed priority");
+            System.out.println(" 3. Register rescue team");
+            System.out.println(" 4. View suitable teams");
+            System.out.println(" 5. Assign rescue team");
+            System.out.println(" 6. Update incident status");
+            System.out.println(" 7. Generate rescue report");
+            System.out.println(" 8. Process a batch of reports (concurrent demo)");
+            System.out.println(" 0. Back to main menu");
+            switch (ask("Choose an option: ")) {
+                case "1" -> perform(Main::viewIncident);
+                case "2" -> perform(Main::viewAssessedPriority);
+                case "3" -> perform(Main::registerTeam);
+                case "4" -> perform(Main::viewSuitableTeams);
+                case "5" -> perform(Main::assignTeam);
+                case "6" -> perform(Main::updateStatus);
+                case "7" -> perform(Main::generateReport);
+                case "8" -> concurrencyDemo();
+                case "0" -> back = true;
+                default -> System.out.println("Please enter a number from the menu.");
+            }
+        }
+    }
+
+    // menu actions
 
     private static void reportIncident() throws RescueException {
         System.out.println("\n-- Report incident --");
@@ -101,16 +148,15 @@ public class Main {
         String name = askNonEmpty("Your name: ");
         String contact = askNonEmpty("Your contact number: ");
         String email = ask("Your email (optional): ");
-        String type = askYesNo("Are you an organisation staff member? (yes/no): ") ? "Staff" : "Public";
 
-        Reporter reporter = new Reporter(name, contact, email, type);
+        Reporter reporter = new Reporter(name, contact, email);
         RescueIncident incident = reporter.reportIncident(manager, details);
         System.out.println("\nIncident reported. Your incident ID is " + incident.getIncidentId());
         System.out.println("Priority: " + incident.getPriorityLevel() + " (score " + incident.getPriorityScore() + ")");
     }
 
     private static void viewIncident() throws RescueException {
-        System.out.println("\n1. View one incident by ID   2. List all incidents (most urgent first)");
+        System.out.println("\n1. View one incident by ID\n2. List all incidents (most urgent first)");
         String choice = ask("Choose: ");
         if (choice.equals("1")) {
             System.out.println("\n" + manager.viewIncident(ask("Incident ID: ")).toDetailedString());
@@ -129,9 +175,8 @@ public class Main {
         }
     }
 
-    private static void assessPriority() throws RescueException {
+    private static void viewAssessedPriority() throws RescueException {
         RescueIncident incident = manager.viewIncident(ask("\nIncident ID: "));
-        manager.assessPriority(incident);
         System.out.println(incident.getIncidentId() + " priority: " + incident.getPriorityLevel()
                 + " (score " + incident.getPriorityScore() + ")");
     }
@@ -161,11 +206,42 @@ public class Main {
         System.out.println("Team " + team.getTeamId() + " registered.");
     }
 
-    private static void searchTeams() throws RescueException {
+    private static void viewTeamIncidents(RescueTeam team) throws RescueException {
+        List<RescueIncident> mine = manager.getIncidentsForTeam(team.getTeamId());
+        if (mine.isEmpty()) {
+            System.out.println("No incidents are assigned to team " + team.getTeamId() + ".");
+            return;
+        }
+        System.out.println("\nID        | Priority | Animal  Condition | Status             | Location");
+        for (RescueIncident incident : mine) {
+            System.out.println(incident);
+        }
+    }
+
+    private static void updateTeamIncidentStatus(RescueTeam team) throws RescueException {
         RescueIncident incident = manager.viewIncident(ask("\nIncident ID: "));
-        List<RescueTeam> teams = manager.searchAvailableTeams(incident);
+        System.out.println("Current status: " + incident.getStatus());
+        List<IncidentStatus> options = IncidentManager.selectableStatuses();
+        for (int i = 0; i < options.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + options.get(i));
+        }
+        int pick = askInt("New status (0 to cancel): ", 0, options.size());
+        if (pick == 0) {
+            return;
+        }
+        team.updateIncidentStatus(manager, incident.getIncidentId(), options.get(pick - 1));
+        System.out.println("Status updated to " + incident.getStatus() + ".");
+    }
+
+    private static void viewSuitableTeams() throws RescueException {
+        RescueIncident incident = manager.viewIncident(ask("\nIncident ID: "));
+        if (!incident.isPending()) {
+            System.out.println("Incident " + incident.getIncidentId() + " is already " + incident.getStatus() + ".");
+            return;
+        }
+        List<RescueTeam> teams = manager.previewSuitableTeams(incident);
         if (teams.isEmpty()) {
-            System.out.println("No suitable team is available. Incident status: " + incident.getStatus());
+            System.out.println("No suitable team is available right now.");
             return;
         }
         System.out.println("Suitable teams (best match first):");
@@ -208,7 +284,6 @@ public class Main {
         System.out.println("Status updated to " + incident.getStatus() + ".");
     }
 
-    // Use case Generate Rescue Report, with the optional extension Save Generated Report
     private static void generateReport() throws RescueException {
         String report = manager.generateReport();
         System.out.println("\n" + report);
@@ -247,7 +322,6 @@ public class Main {
         System.out.println("All reports processed. Total incidents now: " + manager.getAllIncidents().size());
     }
 
-    // ------------------------------------------------------------------ input helpers
 
     private static String ask(String prompt) {
         System.out.print(prompt);
@@ -264,7 +338,6 @@ public class Main {
         }
     }
 
-    // Keeps asking until the converter accepts the text; the converter throws IllegalArgumentException if it does not
     private static String askValid(String prompt, Function<String, String> converter) {
         while (true) {
             try {
@@ -309,14 +382,14 @@ public class Main {
     }
 
     // Sends log messages to data/rescue.log instead of the console
-    private static void setupLogging() {
+    private static void setupLogging(String dataDir) {
         Logger root = Logger.getLogger("");
         for (Handler handler : root.getHandlers()) {
             root.removeHandler(handler);
         }
         try {
-            Files.createDirectories(Paths.get("data"));
-            FileHandler fileHandler = new FileHandler("data/rescue.log", true);
+            Files.createDirectories(Paths.get(dataDir));
+            FileHandler fileHandler = new FileHandler(dataDir + "/rescue.log", true);
             fileHandler.setFormatter(new SimpleFormatter());
             root.addHandler(fileHandler);
             root.setLevel(Level.INFO);

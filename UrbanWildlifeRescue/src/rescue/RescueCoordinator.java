@@ -19,20 +19,17 @@ public class RescueCoordinator extends Person {
         this.manager = manager;
     }
 
-    // Use case: Assign Rescue Team. The manager checks availability and equipment
-    // and throws RescueException (TEAM_UNAVAILABLE, MISSING_EQUIPMENT ...) if the team is not suitable.
+
     public void assignTeam(RescueIncident incident, RescueTeam team) throws RescueException {
         manager.assignTeam(incident, team);
     }
 
-    // Use case: Update Incident Status
     public void updateStatus(String incidentId, IncidentStatus status) throws RescueException {
         manager.updateStatus(incidentId, status);
     }
 
     public String getCoordinatorId() { return coordinatorId; }
 
-    // Polymorphism: overrides the abstract method of Person
     @Override
     public String getRole() {
         return "Rescue Coordinator";

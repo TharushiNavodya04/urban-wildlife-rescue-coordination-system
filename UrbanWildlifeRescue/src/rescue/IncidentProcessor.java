@@ -9,9 +9,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 // Concurrency + realization: IncidentProcessor implements Runnable.
-// Several worker threads take incoming reports from one shared queue. Each worker creates the incident,
-// calculates its priority and searches for suitable teams - at the same time as the other workers.
-// The IncidentManager, FileManager and RescueTeam methods they call are synchronized or thread-safe.
 public final class IncidentProcessor implements Runnable {
     private final BlockingQueue<Map<String, String>> reportQueue = new LinkedBlockingQueue<>();
     private final ExecutorService executor;
@@ -22,11 +19,10 @@ public final class IncidentProcessor implements Runnable {
         this.manager = manager;
         this.executor = Executors.newFixedThreadPool(workers);
         for (int i = 0; i < workers; i++) {
-            executor.submit(this);               // every worker thread runs this same run() method
+            executor.submit(this);
         }
     }
 
-    // Puts a report on the queue; a worker thread will process it
     public void submitReport(Map<String, String> details) {
         if (!accepting) {
             throw new IllegalStateException("The processor has been shut down.");
@@ -59,7 +55,6 @@ public final class IncidentProcessor implements Runnable {
         }
     }
 
-    // Stops accepting reports, lets the workers finish the queue, then waits for them
     public void shutdown() {
         accepting = false;
         executor.shutdown();
